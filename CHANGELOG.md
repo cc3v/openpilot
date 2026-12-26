@@ -32,3 +32,10 @@ smnav
   git submodule update --init --recursive，否则这些目录为空、schema 无法编译，
   设备同样起不来。其余分支（star/stlu/starlu/spst/splu）已把子模块内容随仓库
   分发，不受此限制
+
+* 补齐预编译产物：原先本分支不含 openpilot/common/libparams_c.so 等构建产物。
+  params.py 在模块级用 ctypes.CDLL 加载它，缺失时 import openpilot.common.params
+  直接失败，manager 在 import 期就死，设备卡在逗号 logo。产物取自同基线的 spst，
+  两者 cereal 的 log.capnp / custom.capnp / services.py / params_keys.h 哈希一致。
+  msgq_repo、panda、rednose_repo 里的产物仍在各自的子模块中，需要
+  git submodule update --init --recursive 才会就位
