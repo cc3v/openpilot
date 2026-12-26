@@ -131,7 +131,11 @@ function launch {
   # 2. The FINALIZED consistent file has to exist, indicating there's an update
   #    that completed successfully and synced to disk.
 
-  if [ -f "${DIR}/.overlay_init" ]; then
+  # A checkout without .git is a manually installed tree (a branch archive or
+  # an extracted copy). There is no git history to compare the staged overlay
+  # against, and swapping the tree would silently undo that install, so keep
+  # what is installed.
+  if [ -f "${DIR}/.overlay_init" ] && [ -d "${DIR}/.git" ]; then
     find "${DIR}/.git" -newer "${DIR}/.overlay_init" | grep -q '.' 2> /dev/null
     if [ $? -eq 0 ]; then
       echo "${DIR} has been modified, skipping overlay update installation"
@@ -158,6 +162,8 @@ function launch {
         fi
       fi
     fi
+  elif [ -f "${DIR}/.overlay_init" ]; then
+    echo "${DIR} has no git checkout; keeping the installed tree and skipping overlay update installation"
   fi
 
   # handle pythonpath

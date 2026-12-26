@@ -15,3 +15,6 @@ star
   目录属于这种情况，manager 在 import 期就死掉，设备卡在逗号 logo。
   改为回退到树内的 version.h 与 RELEASES.md，只有 git 坐标未知
 * 新增 openpilot/common/tests/test_build_metadata.py
+
+* overlay 更新要求存在 .git：手动安装的目录没有 git 历史可比对，
+  被 staged overlay 换掉等于悄悄撤销安装
