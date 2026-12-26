@@ -56,16 +56,16 @@ function agnos_init {
       # mismatch or retries forever, and the device never gets past the comma
       # logo.
       echo "AGNOS $(< /VERSION) is accepted; keeping it and starting openpilot."
-      return 0
+    else
+      AGNOS_PY="$DIR/openpilot/common/hardware/comma/agnos.py"
+      MANIFEST="$DIR/openpilot/common/hardware/comma/agnos.json"
+      if "$AGNOS_PY" --verify "$MANIFEST"; then
+        sudo reboot
+      fi
+      while true; do
+        run_agnos_updater "$AGNOS_PY" "$MANIFEST"
+      done
     fi
-    AGNOS_PY="$DIR/openpilot/common/hardware/comma/agnos.py"
-    MANIFEST="$DIR/openpilot/common/hardware/comma/agnos.json"
-    if "$AGNOS_PY" --verify "$MANIFEST"; then
-      sudo reboot
-    fi
-    while true; do
-      run_agnos_updater "$AGNOS_PY" "$MANIFEST"
-    done
   fi
 
   # Add missing USB rules for C3's internal Panda; C3X/C4 use SPI.

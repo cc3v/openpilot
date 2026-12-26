@@ -21,3 +21,13 @@ starlu
   避免一个进程里存在两套 raylib 运行时导致字体与纹理无法跨绑定使用
 * 新增 openpilot/cereal/tests/test_schema_loads.py 与
   openpilot/selfdrive/ui/tests/test_amap_guidance.py
+
+本分支相对上一版的修正
+* agnos_init 在"版本可接受"分支里提前 return 0，会跳过 StarPilot 特有的
+  "Add missing USB rules for C3's internal Panda" 段落。C3 的内部 Panda 走
+  USB，缺了 udev 规则就打不开，openpilot 随之起不来。改为 if/else 结构，
+  跳过 AGNOS 更新的同时继续执行后续的权限设置
+* get_build_metadata 在既无 build.json 又无 .git 时直接抛异常。解压安装的
+  目录属于这种情况，manager 在 import 期就死掉，设备卡在逗号 logo。
+  改为回退到树内的 version.h 与 RELEASES.md，只有 git 坐标未知
+* 新增 openpilot/common/tests/test_build_metadata.py

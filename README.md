@@ -123,4 +123,5 @@ python3 srnav_bridge/test_srnav_bridge.py
 python3 openpilot/system/updated/tests/test_accepted_agnos.py
 python3 openpilot/cereal/tests/test_schema_loads.py
 python3 openpilot/selfdrive/ui/tests/test_amap_guidance.py
+python3 openpilot/common/tests/test_build_metadata.py
 ```
