@@ -18,3 +18,9 @@ star
 
 * overlay 更新要求存在 .git：手动安装的目录没有 git 历史可比对，
   被 staged overlay 换掉等于悄悄撤销安装
+
+* 补齐预编译产物：原先本分支只带 15 个构建产物，openpilot/common/libparams_c.so
+  与 openpilot/cereal/libcereal.a 等都不在其中。params.py 在模块级用 ctypes.CDLL
+  加载 libparams_c.so，缺失时 import openpilot.common.params 直接失败，manager 在
+  import 期就死，设备卡在逗号 logo。产物取自同基线的 star 分支，两者 cereal 的
+  log.capnp / custom.capnp / services.py / params_keys.h 哈希一致
