@@ -29,3 +29,8 @@ splu
   目录属于这种情况，manager 在 import 期就死掉，设备卡在逗号 logo。
   改为回退到树内的 version.h 与 CHANGELOG.md，只有 git 坐标未知
 * 新增 openpilot/common/tests/test_build_metadata.py
+
+* 补齐预编译产物：原先本分支不含 openpilot/common/libparams_c.so 等构建产物。
+  params.py 在模块级用 ctypes.CDLL 加载它，缺失时 import openpilot.common.params
+  直接失败，manager 在 import 期就死，设备卡在逗号 logo。产物取自同基线的 spst，
+  两者 cereal 的 log.capnp / custom.capnp / services.py / params_keys.h 哈希一致
