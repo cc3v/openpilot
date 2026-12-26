@@ -159,8 +159,27 @@ def get_build_metadata(path: str = BASEDIR) -> BuildMetadata:
                       build_style="unknown",
                       is_dirty=is_dirty(path)))
 
-  cloudlog.exception("unable to get build metadata")
-  raise Exception("invalid build metadata")
+  # A tree that was installed by hand (a branch archive or an extracted
+  # copy) has neither build.json nor a git checkout. The version and the
+  # release notes are still in the tree, so the device can start on it; only
+  # the git coordinates stay unknown. Raising here instead left the device
+  # on the comma logo, because the manager imports this while starting up.
+  try:
+    version = get_version(path)
+    release_notes = get_release_notes(path)
+  except OSError as error:
+    cloudlog.exception("unable to get build metadata")
+    raise Exception("invalid build metadata") from error
+  cloudlog.warning("no build.json and no git checkout; starting without git metadata")
+  return BuildMetadata("unknown",
+            OpenpilotMetadata(
+              version=version,
+              release_notes=release_notes,
+              git_commit="unknown",
+              git_origin="unknown",
+              git_commit_date="unknown",
+              build_style="unknown",
+              is_dirty=False))
 
 
 if __name__ == "__main__":
