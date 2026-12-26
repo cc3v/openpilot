@@ -14,7 +14,7 @@ import math
 import os
 import time
 
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.system.ui.lib.application import FONT_DIR, FONT_SCALE, FontWeight, gui_app
 from openpilot.system.ui.lib.text_measure import measure_text_cached
@@ -424,18 +424,13 @@ class AmapGuidanceRenderer(Widget):
       return self._dynamic_font or self._font
     old = self._dynamic_font
     primary = None
-    cp_buf = None
-    cp_ptr = None
-    if cps:
-      # pyray's wrapper address-of's a bare int[] again (int(*)[]);
-      # pass a real int* exactly like the official fonts/process.py does.
-      # Keep cp_buf alive until load_font_ex returns; a bare cast would leave
-      # the pointer dangling if Python frees the temporary array first.
-      cp_buf = rl.ffi.new("int[]", list(cps))
-      cp_ptr = rl.ffi.cast("int *", cp_buf)
+    # raylib_nb takes the codepoints as a plain list, the same way the
+    # application loads its own fonts. The cffi binding this module used
+    # before required an int* here and pulled in a second raylib runtime.
+    codepoints = list(cps)
     for name in ("OpFont-Regular.otf", "OpFont-SemiBold.otf"):
       try:
-        candidate = rl.load_font_ex(str(FONT_DIR / name), 48, cp_ptr, len(cps))
+        candidate = rl.load_font_ex(str(FONT_DIR / name), 48, codepoints, len(codepoints))
       except Exception:
         candidate = None
       if candidate is not None and getattr(candidate, "glyphCount", 0) > 0 \
@@ -458,7 +453,7 @@ class AmapGuidanceRenderer(Widget):
       loaded_cps = set(cps)
     if loaded_cps != set(cps):
       try:
-        unifont = rl.load_font_ex(str(FONT_DIR / "unifont.otf"), 48, cp_ptr, len(cps))
+        unifont = rl.load_font_ex(str(FONT_DIR / "unifont.otf"), 48, codepoints, len(codepoints))
         if getattr(unifont, "glyphCount", 0) > 0 \
             and getattr(getattr(unifont, "texture", None), "id", 0) > 0:
           fallback = unifont

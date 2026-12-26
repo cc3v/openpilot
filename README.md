@@ -28,6 +28,10 @@
 
 ```bash
 python3 srnav_bridge/test_srnav_bridge.py
+python3 srnav_bridge/test_srnav_bridge.py
+python3 openpilot/system/updated/tests/test_accepted_agnos.py
+python3 openpilot/cereal/tests/test_schema_loads.py
+python3 openpilot/selfdrive/ui/tests/test_amap_guidance.py
 ```
 
 无需设备即可检查：桥接依赖的话题与流名在本检出中确实存在、JPEG 通道能产出可解码帧、前向道路录像确已关闭而车内摄像头未受影响、启动脚本为 Unix 行尾符且能被 `/bin/sh` 解析。
