@@ -113,4 +113,6 @@ this adaptation. Detailed code lineage is recorded in [CREDITS.md](CREDITS.md).
 - **桥接已适配 StarPilot 的消息与流命名**：`narrowRoadEncodeData`（回退 `livestreamNarrowRoadEncodeData`）、无 `liveCalibration`、`VISION_STREAM_NARROW_ROAD`；话题经 `SERVICE_LIST` 过滤后订阅，避免 `SubMaster` 因未知服务而整体失效。详见 [srnav_bridge/README.md](srnav_bridge/README.md)
 - 保留 StarPilot@testing 自身的 UI、限速系统、控制栈与全部子模块版本
 
-自检：`python3 srnav_bridge/test_srnav_bridge.py`
+自检：`python3 srnav_bridge/test_srnav_bridge.py
+python3 openpilot/cereal/tests/test_schema_loads.py
+python3 openpilot/selfdrive/ui/tests/test_amap_guidance.py`
