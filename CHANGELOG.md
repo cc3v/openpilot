@@ -39,3 +39,6 @@ smnav
   两者 cereal 的 log.capnp / custom.capnp / services.py / params_keys.h 哈希一致。
   msgq_repo、panda、rednose_repo 里的产物仍在各自的子模块中，需要
   git submodule update --init --recursive 才会就位
+* 补上 prebuilt 标记：launch_chffrplus.sh 用它决定是否在设备上跑 scons 构建
+  （if [ ! -f "$DIR/prebuilt" ]; then ./build.py; fi）。设备上通常没有交叉编译
+  环境，没有这个标记时会在 manager 启动前卡在构建步骤。其余分支都带此标记
