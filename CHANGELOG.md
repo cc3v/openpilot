@@ -14,3 +14,11 @@ spst
   避免一个进程里存在两套 raylib 运行时导致字体与纹理无法跨绑定使用
 * 新增 openpilot/cereal/tests/test_schema_loads.py 与
   openpilot/selfdrive/ui/tests/test_amap_guidance.py
+
+本分支相对上一版的修正
+* SRNav 桥接适配 sunnypilot 的消息与流命名：narrowRoadEncodeData（回退
+  livestreamNarrowRoadEncodeData）、无 liveCalibration、VISION_STREAM_NARROW_ROAD；
+  话题经 SERVICE_LIST 过滤后订阅，避免 SubMaster 因未知服务而使发布线程整体失效
+* srnav_bridge/ 与 openpilot_toolbox/ 的启动脚本此前是 CRLF 行尾符，/bin/sh
+  会直接判为语法错误，桥接与发现守护进程在设备上从未启动过。现已统一为 LF
+* 新增 srnav_bridge/test_srnav_bridge.py
