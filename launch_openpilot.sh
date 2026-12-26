@@ -4,6 +4,4 @@ if [ -f /data/openpilot/srnav_bridge/srnav_startup.sh ]; then
   /bin/sh /data/openpilot/srnav_bridge/srnav_startup.sh
 fi
 
-#!/usr/bin/env bash
-
 exec ./launch_chffrplus.sh
