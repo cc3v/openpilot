@@ -69,7 +69,12 @@ class BuildMetadataTest(unittest.TestCase):
   def _tree_without_git(self, directory):
     """A tree that has the sources but no git checkout."""
     (directory / "openpilot").symlink_to(ROOT / "openpilot")
-    (directory / "RELEASES.md").symlink_to(ROOT / "RELEASES.md")
+    # The release notes live in RELEASES.md on StarPilot and in CHANGELOG.md
+    # on sunnypilot; whichever this tree has is what the lookup reads.
+    for name in ("RELEASES.md", "CHANGELOG.md"):
+      source = ROOT / name
+      if source.exists():
+        (directory / name).symlink_to(source)
     return directory
 
   def test_tree_without_git_still_provides_metadata(self):
