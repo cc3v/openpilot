@@ -1,0 +1,23 @@
+# smnav openpilot
+
+基于 `sunnypilot/sunnypilot@master` 的最新代码与子模块，移植并整合了
+`dsa302010/openpilot@0814-max` 与 `cnb.cool/zyswht/openpilot@c3` 相对 8 月基线的自定义功能。
+
+## 包含的功能
+
+- **SRNav / SR-C3 导航桥接**：`srnav_bridge/`（含 `srnav_c3_bridge.py`、启动与看门狗脚本、车道图标）、`openpilot_toolbox/`（设备发现守护进程）、`launch_openpilot.sh` 自动拉起、`SrnavUdpAnnounce` 参数
+- **高德导航车道级引导与限速**：`amap_guidance.py`、`amap_speed_limit.py`、`speed_limit_resolver.py` 注入、`SpeedLimitUI` 显示兜底、`amap_guidance` 相关 UI 与图标
+- **SR / HaiT AR 定制界面**：启动图标、Experimental Mode 按钮、Home/Prime 图标、HUD 与 E2E 显示调整、`HaiT C3` 版本标识
+- **WebUI 与 AI 工具集**：`webui/`（含 `srnav_adapt.js`、`extra_zh-CHS.json`、导航面板）、`ai/`（skills / tools / Web 控制台）
+- **其余 8 月基线之上的自定义资源变更**（图标、字体、音效等）
+
+## 明确不包含
+
+- **前向道路摄像存储已去除**：`openpilot/system/loggerd/loggerd.h` 中 `main_road_encoder_info`（`fcamera.hevc`）与 `main_wide_road_encoder_info`（`ecamera.hevc`）均设置 `.record = false`，不再把前向/广角前路 HEVC 视频落盘。实时视频流（WebRTC）、`qcamera.ts`、驾驶员摄像头（`RecordFront`）与日志（rlog/qlog）不受影响。
+- **保留 `sunnypilot@master` 的最新子模块**：`panda`、`opendbc_repo`、`msgq_repo`、`rednose_repo`、`teleoprtc_repo`、`tinygrad_repo`、`openpilot/sunnypilot/neural_network_data` 未回退到 8 月内联版本。
+- 8 月基线中已由上游删除的旧资源、以及已与 master 控制栈发生深度冲突的 `long_mpc.py` / `longitudinal_planner.py` / `torque_bar.py` 改动未强行套用。
+
+## 基线
+
+- 父提交：`sunnypilot/sunnypilot@master` `2cad5d01dee3b3c9c64b9a96fdac1aaddc6ed17e`
+- 功能来源：`dsa302010/openpilot@0814-max` + `cnb.cool/zyswht/openpilot@c3`
