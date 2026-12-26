@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Read-only SRNav bridge for OpenPilot C3 (dsa302010 0814-max).
+"""Read-only SRNav bridge for sunnypilot C3.
 
 TCP 48611: newline-delimited JSON, latest-only 20 Hz frames from cereal
             modelV2/carState/deviceState. No write/control code.
+TCP 48612: JPEG road video, encoded from camerad's VisionIPC road stream.
+TCP 48613: hardware HEVC road video, forwarded from the encoderd stream.
 UDP 48610: replies SRC3_HERE_V1 {...} to SRC3_DISCOVER_V1 (unicast sender IP).
 UDP 48614: while wlan0 has an IP (and until a SRC3_SEEN_V1 ACK) broadcasts
             SRC3_HERE_V1 to the subnet/limited broadcast address, so the
             SRNav client can already be listening when WiFi comes up.
+
+sunnypilot port: this build publishes the forward road encoder stream as
+narrowRoadEncodeData (the upstream C3 branch called it roadEncodeData), has
+no liveCalibration service, and names the VisionIPC road stream
+VISION_STREAM_NARROW_ROAD. Every topic and stream name below is resolved
+against the running build's cereal registry so one bridge serves both.
 
 Run with the openpilot venv:  /usr/local/venv/bin/python srnav_c3_bridge.py
 """
@@ -23,7 +31,13 @@ import threading
 import time
 import traceback
 
-sys.path.insert(0, "/data/openpilot")
+# The repo root holds the `openpilot` package; the device checkout lives at
+# /data/openpilot. Put the repo-local root first so a bridge started from a
+# checkout imports that checkout's cereal, and keep the device path as backup.
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _path in (REPO_ROOT, "/data/openpilot"):
+  if os.path.isdir(os.path.join(_path, "openpilot")) and _path not in sys.path:
+    sys.path.insert(0, _path)
 
 TCP_PORT = 48611
 UDP_PORT = 48610
@@ -47,6 +61,15 @@ ANNOUNCE_SLOW_S = 2.0
 ANNOUNCE_FAST_WINDOW_S = 8.0
 HEARTBEAT_S = 1.0
 
+# Forward road encoder streams, most capable first. StarPilot names the
+# hardware HEVC stream narrowRoadEncodeData; livestreamNarrowRoadEncodeData is
+# the lower-bitrate fallback some builds publish instead.
+ROAD_ENCODE_TOPICS = ("narrowRoadEncodeData", "livestreamNarrowRoadEncodeData")
+# Live camera calibration. StarPilot has no such service, so the payload is
+# simply omitted when the build does not publish it.
+CALIBRATION_TOPIC = "liveCalibration"
+BASE_TOPICS = ("modelV2", "carState", "deviceState", "selfdriveState", "carControl")
+
 _lock = threading.Lock()
 _cond = threading.Condition(_lock)
 _latest = None
@@ -64,6 +87,34 @@ _hevc_lock = threading.Lock()
 _hevc_states = {}
 _hevc_frames = 0
 _hevc_last_log = 0.0
+
+
+def _available_topics(candidates):
+  """Keep only the topics this build's cereal registry actually publishes.
+
+  A SubMaster built with an unknown service raises before it can serve
+  anything, so a topic that this build does not have must never be
+  subscribed. StarPilot and the upstream C3 branch disagree on the road
+  encoder name and StarPilot has no live calibration service.
+  """
+  from openpilot.cereal.services import SERVICE_LIST
+  return [topic for topic in candidates if topic in SERVICE_LIST]
+
+
+def _road_stream_type():
+  """Return the VisionIPC stream id carrying the forward road camera."""
+  try:
+    from openpilot.cereal.visionipc import VisionStreamType
+  except Exception:
+    try:
+      from msgq.visionipc import VisionStreamType
+    except Exception:
+      return 0
+  for name in ("VISION_STREAM_NARROW_ROAD", "VISION_STREAM_ROAD"):
+    stream = getattr(VisionStreamType, name, None)
+    if stream is not None:
+      return stream
+  return 0
 
 
 def _nums(values, ndigits=3):
@@ -174,9 +225,11 @@ def _calib_payload(sm):
     zoom/vanish-point video transform used by OpenPilot's onroad widget.
     """
     try:
-        if not sm.valid.get("liveCalibration", False):
+        if CALIBRATION_TOPIC not in sm.services:
             return None
-        lc = sm["liveCalibration"]
+        if not sm.valid.get(CALIBRATION_TOPIC, False):
+            return None
+        lc = sm[CALIBRATION_TOPIC]
         if len(lc.rpyCalib) != 3 or len(lc.height) < 1:
             return None
         import numpy as np
@@ -277,21 +330,25 @@ def _publisher():
     # At boot this starts just before launch_chffrplus.sh initializes the
     # openpilot Python environment. Wait/retry instead of dying on a transient
     # ImportError (otherwise TCP stays up with only default heartbeats).
+    # The service registry is read in the same loop: without it a topic this
+    # build does not publish would reach the SubMaster and kill this thread.
     while True:
         try:
             from openpilot.cereal import messaging
+            topics = _available_topics((CALIBRATION_TOPIC,) + BASE_TOPICS + ROAD_ENCODE_TOPICS)
             break
         except Exception as exc:
             print("[srnav-bridge] waiting for openpilot (%s); retry 2s" % exc, flush=True)
             time.sleep(2.0)
-    sm = messaging.SubMaster(["modelV2", "carState", "deviceState", "liveCalibration",
-                              "roadEncodeData", "selfdriveState", "carControl"])
-    print("[srnav-bridge] SubMaster ready", flush=True)
+    sm = messaging.SubMaster(topics)
+    print("[srnav-bridge] SubMaster ready on %s" % ",".join(topics), flush=True)
     while True:
         try:
             sm.update(100)
-            if sm.valid.get("roadEncodeData", False) and sm.updated.get("roadEncodeData", False):
-                _hevc_publish(sm["roadEncodeData"])
+            for topic in ROAD_ENCODE_TOPICS:
+                if topic in topics and sm.valid.get(topic, False) and sm.updated.get(topic, False):
+                    _hevc_publish(sm[topic])
+                    break
             ds = sm["deviceState"]
             _state["started"] = bool(ds.started)
             if sm.valid.get("modelV2", False) and sm.updated.get("modelV2", False):
@@ -319,7 +376,7 @@ def _tcp_client(conn, addr):
         with _cond:
             hello = json.dumps({
                 "type": "hello", "proto": 1, "app": "srnav-c3-bridge",
-                "model": "dsa302010/0814-max", "commit": "d304fdd5",
+                "model": "sunnypilot/master", "commit": "smnav",
                 "tcpPort": TCP_PORT, "udpPort": UDP_PORT, "videoPort": VIDEO_PORT,
                 "hwVideoPort": HEVC_PORT, "hwVideoCodec": "hevc",
             }, separators=(",", ":")).encode("utf-8") + b"\n"
@@ -463,10 +520,14 @@ def _encode_road_frame(buf, Image, np):
     """NV12 (with padded stride) -> RGB PIL image -> downscaled JPEG bytes."""
     w, h, stride = buf.width, buf.height, buf.stride
     arr = np.frombuffer(buf.data, np.uint8)
-    uv_height = ((h // 2) + 15) // 16 * 16
-    uv_size = stride * uv_height
+    # The UV plane is padded to a 16-row multiple on some sensors; derive its
+    # real row count from the buffer instead of assuming a fixed alignment.
+    uv_bytes = arr[buf.uv_offset:]
+    uv_rows = len(uv_bytes) // stride
+    if uv_rows < h // 2:
+        raise ValueError("road frame is too small for its UV plane")
+    uv = uv_bytes[:uv_rows * stride].reshape(uv_rows, stride)
     y = arr[:buf.uv_offset].reshape(-1, stride)[:h, :w]
-    uv = arr[buf.uv_offset:buf.uv_offset + uv_size].reshape(uv_height, stride)
     u = uv[:h // 2, 0:w // 2 * 2:2]
     v = uv[:h // 2, 1:w // 2 * 2:2]
     # PIL's YCbCr conversion uses the full-range BT.601 matrix, close to the
@@ -492,12 +553,13 @@ def _video_publisher():
             import io
             import numpy as np
             from PIL import Image
-            from msgq.visionipc import VisionIpcClient, VisionStreamType
+            from msgq.visionipc import VisionIpcClient
             break
         except Exception as exc:
             print("[srnav-bridge] waiting for visionipc/PIL (%s); retry 2s" % exc, flush=True)
             time.sleep(2.0)
-    print("[srnav-bridge] video thread starting", flush=True)
+    road_stream = _road_stream_type()
+    print("[srnav-bridge] video thread starting (road stream %s)" % road_stream, flush=True)
     client = None
     last_publish = 0.0
     while True:
@@ -511,7 +573,7 @@ def _video_publisher():
                 if not os.path.exists("/tmp/visionipc_camerad"):
                     time.sleep(0.25)
                     continue
-                client = VisionIpcClient("camerad", VisionStreamType.VISION_STREAM_ROAD, True)
+                client = VisionIpcClient("camerad", road_stream, True)
                 if not client.connect(False):
                     print("[srnav-bridge] VisionIPC connect failed; retry", flush=True)
                     client = None
@@ -519,6 +581,8 @@ def _video_publisher():
                     continue
                 print("[srnav-bridge] VisionIPC ROAD connected", flush=True)
             buf = client.recv()
+            if buf is None:
+                continue
             if not wanted:
                 # Still drain camera (we're subscribed); don't spend CPU encoding.
                 continue
@@ -549,8 +613,8 @@ def _udp_hello_payload():
         "proto": 1, "app": "srnav-c3-bridge", "tcpPort": TCP_PORT,
         "udpPort": UDP_PORT, "videoPort": VIDEO_PORT,
         "hwVideoPort": HEVC_PORT, "hwVideoCodec": "hevc",
-        "model": "dsa302010/0814-max",
-        "commit": "d304fdd5",
+        "model": "sunnypilot/master",
+        "commit": "smnav",
     }, separators=(",", ":")).encode("utf-8")
 
 
