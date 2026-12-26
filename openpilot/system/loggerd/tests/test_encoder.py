@@ -21,7 +21,7 @@ from openpilot.common.hardware.hw import Paths
 SEGMENT_LENGTH = 2
 FULL_SIZE = 2507572
 def hevc_size(w): return FULL_SIZE // 2 if w <= 1344 else FULL_SIZE
-# star: forward road camera HEVC storage (fcamera.hevc/ecamera.hevc) is disabled
+# starlu: forward road camera HEVC storage (fcamera.hevc/ecamera.hevc) is disabled
 CAMERAS = [
   ("dcamera.hevc", 20, hevc_size, "cabinEncodeIdx"),
   ("qcamera.ts", 20, lambda x: 130000, None),

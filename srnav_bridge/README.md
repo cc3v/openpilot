@@ -1,4 +1,4 @@
-# SRNav C3 bridge (StarPilot `stlu` branch)
+# SRNav C3 bridge (StarPilot `starlu` branch)
 
 This branch carries StarPilot's `testing` tree plus the SRNav C3 read-only
 bridge and its autostart files. The forward road cameras no longer store

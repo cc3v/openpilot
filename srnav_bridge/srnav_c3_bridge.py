@@ -376,7 +376,7 @@ def _tcp_client(conn, addr):
         with _cond:
             hello = json.dumps({
                 "type": "hello", "proto": 1, "app": "srnav-c3-bridge",
-                "model": "starpilot/testing", "commit": "stlu",
+                "model": "starpilot/testing", "commit": "starlu",
                 "tcpPort": TCP_PORT, "udpPort": UDP_PORT, "videoPort": VIDEO_PORT,
                 "hwVideoPort": HEVC_PORT, "hwVideoCodec": "hevc",
             }, separators=(",", ":")).encode("utf-8") + b"\n"
@@ -614,7 +614,7 @@ def _udp_hello_payload():
         "udpPort": UDP_PORT, "videoPort": VIDEO_PORT,
         "hwVideoPort": HEVC_PORT, "hwVideoCodec": "hevc",
         "model": "starpilot/testing",
-        "commit": "stlu",
+        "commit": "starlu",
     }, separators=(",", ":")).encode("utf-8")
 
 

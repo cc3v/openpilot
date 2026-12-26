@@ -49,6 +49,15 @@ function agnos_init {
 
   # Check if AGNOS update is required
   if [ "$(< /VERSION)" != "$AGNOS_VERSION" ]; then
+    if printf '%s\n' $AGNOS_ACCEPTED_VERSIONS | grep -qxF "$(< /VERSION)"; then
+      # The running OS is one this branch accepts (launch_env.sh puts the
+      # device's own version next to the expected one). Leave it in place:
+      # forcing the updater here either reboots straight back into the same
+      # mismatch or retries forever, and the device never gets past the comma
+      # logo.
+      echo "AGNOS $(< /VERSION) is accepted; keeping it and starting openpilot."
+      return 0
+    fi
     AGNOS_PY="$DIR/openpilot/common/hardware/comma/agnos.py"
     MANIFEST="$DIR/openpilot/common/hardware/comma/agnos.json"
     if "$AGNOS_PY" --verify "$MANIFEST"; then
@@ -131,7 +140,11 @@ function launch {
   # 2. The FINALIZED consistent file has to exist, indicating there's an update
   #    that completed successfully and synced to disk.
 
-  if [ -f "${DIR}/.overlay_init" ]; then
+  # A checkout without .git is a manually installed tree (a branch archive or
+  # an extracted copy). There is no git history to compare the staged overlay
+  # against, and swapping the tree would silently undo that install, so keep
+  # what is installed.
+  if [ -f "${DIR}/.overlay_init" ] && [ -d "${DIR}/.git" ]; then
     find "${DIR}/.git" -newer "${DIR}/.overlay_init" | grep -q '.' 2> /dev/null
     if [ $? -eq 0 ]; then
       echo "${DIR} has been modified, skipping overlay update installation"
@@ -158,6 +171,8 @@ function launch {
         fi
       fi
     fi
+  elif [ -f "${DIR}/.overlay_init" ]; then
+    echo "${DIR} has no git checkout; keeping the installed tree and skipping overlay update installation"
   fi
 
   # handle pythonpath

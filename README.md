@@ -102,7 +102,7 @@ this adaptation. Detailed code lineage is recorded in [CREDITS.md](CREDITS.md).
 > This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use.
 
 
-## stlu branch additions
+## starlu branch additions
 
 基于 `StarPilotHQ/StarPilot@testing`，整合了 SRNav / SR-C3 与高德导航相关功能（来源：`dsa302010/openpilot@0814-max`、`cnb.cool/zyswht/openpilot@c3`）：
 
@@ -111,6 +111,12 @@ this adaptation. Detailed code lineage is recorded in [CREDITS.md](CREDITS.md).
 - **WebUI 与 AI 工具集**：`webui/`（含 `srnav_adapt.js`、`extra_zh-CHS.json`）、`ai/`
 - **前向道路摄像存储已去除**：`openpilot/system/loggerd/loggerd.h` 中 `fcamera.hevc` 与 `ecamera.hevc` 均设置 `.record = false`（qcamera、WebRTC 实时流与 `RecordFront` 不受影响）
 - **桥接已适配 StarPilot 的消息与流命名**：`narrowRoadEncodeData`（回退 `livestreamNarrowRoadEncodeData`）、无 `liveCalibration`、`VISION_STREAM_NARROW_ROAD`；话题经 `SERVICE_LIST` 过滤后订阅，避免 `SubMaster` 因未知服务而整体失效。详见 [srnav_bridge/README.md](srnav_bridge/README.md)
+- **开机卡逗号已修复**：`agnos_init` 认设备上已有的 AGNOS 版本，版本在接受列表内时直接放行，不再进入更新死循环；overlay 更新要求存在 `.git`，手动安装的目录不会被 staged overlay 悄悄换掉
 - 保留 StarPilot@testing 自身的 UI、限速系统、控制栈与全部子模块版本
 
-自检：`python3 srnav_bridge/test_srnav_bridge.py`
+自检：
+
+```bash
+python3 srnav_bridge/test_srnav_bridge.py
+python3 openpilot/system/updated/tests/test_accepted_agnos.py
+```

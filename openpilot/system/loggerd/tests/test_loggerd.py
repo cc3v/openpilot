@@ -206,7 +206,7 @@ class TestLoggerd(OpenpilotTestCase):
   def test_rotation(self):
     Params().put("RecordFront", True, block=True)
 
-    # star: forward road camera HEVC storage (fcamera.hevc/ecamera.hevc) is disabled
+    # starlu: forward road camera HEVC storage (fcamera.hevc/ecamera.hevc) is disabled
     expected_files = {"rlog.zst", "qlog.zst", "qcamera.ts", "dcamera.hevc", ".cloud-provider"}
 
     num_segs = random.randint(2, 3)
