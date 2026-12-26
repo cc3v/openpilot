@@ -21,3 +21,11 @@
 
 - 基线提交：`sunnypilot/sunnypilot@staging` `ef1c2c3ece6dc3e190b350b9433eff15499a2ecd`
 - 功能来源：`dsa302010/openpilot@0814-max` + `cnb.cool/zyswht/openpilot@c3`
+
+## 自检
+
+```bash
+python3 openpilot/system/updated/tests/test_accepted_agnos.py
+python3 openpilot/cereal/tests/test_schema_loads.py
+python3 openpilot/selfdrive/ui/tests/test_amap_guidance.py
+```
