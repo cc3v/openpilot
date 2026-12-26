@@ -16,3 +16,8 @@ starlu
 * overlay 更新要求存在 .git：手动安装（分支压缩包 / 解压副本）的目录没有 git
   历史可比对，被 staged overlay 换掉等于悄悄撤销安装
 * 新增 openpilot/system/updated/tests/test_accepted_agnos.py
+
+* amap_guidance.py 改用 raylib_nb（与全仓库 139 处一致），不再混用 cffi 版 pyray，
+  避免一个进程里存在两套 raylib 运行时导致字体与纹理无法跨绑定使用
+* 新增 openpilot/cereal/tests/test_schema_loads.py 与
+  openpilot/selfdrive/ui/tests/test_amap_guidance.py
