@@ -25,7 +25,7 @@ jobs:
           git config user.name cc3v
           git config user.email cc3v@users.noreply.github.com
           git add -A
-          TREE=$(git rev-parse HEAD^{tree})
+          TREE=$(git write-tree)
           NEW=$(git commit-tree "$TREE" -m "star: StarPilot@testing + SRNav/Amap features, disable forward road camera storage")
           git update-ref refs/heads/star "$NEW"
           git push https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/cc3v/openpilot.git refs/heads/star:refs/heads/star
