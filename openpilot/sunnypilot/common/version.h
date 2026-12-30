@@ -1,0 +1,1 @@
+#define SUNNYPILOT_VERSION "v1.0.0"
