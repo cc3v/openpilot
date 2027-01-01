@@ -92,10 +92,41 @@ function launch {
   tmux capture-pane -pq -S-1000 > /tmp/launch_log
 
   # start manager
+  start_webui() {
+    local root="$DIR"
+    if [ ! -f "$root/webui/webuid.py" ]; then
+      return 0
+    fi
+    local web_py=python3.12
+    command -v "$web_py" >/dev/null 2>&1 || web_py=python3
+    local venv_site="/usr/local/venv/lib/python3.12/site-packages"
+    local py_path="$root"
+    [ -d "$venv_site" ] && py_path="$root:$venv_site"
+    if pgrep -f "[p]ython.* -m webui\.webuid" >/dev/null 2>&1; then
+      return 0
+    fi
+    if ! "$web_py" -c "import aiohttp" >/dev/null 2>&1; then
+      echo "[webui] installing aiohttp ($(date))" >> /tmp/webui.log
+      "$web_py" -m pip install --break-system-packages aiohttp >> /tmp/webui.log 2>&1 || \
+        "$web_py" -m pip install --user aiohttp >> /tmp/webui.log 2>&1 || true
+    fi
+    echo "[webui] starting :5080 ($(date))" >> /tmp/webui.log
+    (cd "$root" && PYTHONPATH="$py_path" "$web_py" -m webui.webuid >> /tmp/webui.log 2>&1 &)
+  }
+
   cd openpilot/system/manager
   if [ ! -f "$DIR/prebuilt" ]; then
     ./build.py
   fi
+  # op Web UI: browser settings page :5080
+  start_webui
+  (
+    while true; do
+      sleep 45
+      start_webui
+    done
+  ) &
+
   ./manager.py
 
   # if broken, keep on screen error
